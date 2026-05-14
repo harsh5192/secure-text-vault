@@ -1,132 +1,120 @@
-import tkinter as tk
-from tkinter import ttk, messagebox
-from Crypto.Cipher import AES
+import customtkinter as ctk
+from tkinter import messagebox
+from Crypto.Cipher import AES, DES
 from Crypto.Random import get_random_bytes
-from Crypto.Util.Padding import pad, unpad
+import rsa
 import base64
 
-class SecureTextVault:
-    def __init__(self):
-        self.root = tk.Tk()
-        self.root.title("🔐 SecureText Vault")
-        self.root.geometry("600x500")
-        self.root.configure(bg='#2b2b2b')
-        
-        self.setup_ui()
-    
-    def setup_ui(self):
-        # Title
-        title = tk.Label(self.root, text="🔐 SecureText Vault", font=("Arial", 20, "bold"), 
-                        fg="white", bg="#2b2b2b")
-        title.pack(pady=10)
-        
-        # Input section
-        input_frame = tk.Frame(self.root, bg="#2b2b2b")
-        input_frame.pack(pady=10, padx=20, fill="x")
-        
-        tk.Label(input_frame, text="📝 Enter Text:", font=("Arial", 12, "bold"), 
-                fg="white", bg="#2b2b2b").pack(anchor="w")
-        
-        self.input_text = tk.Text(input_frame, height=6, font=("Arial", 10), 
-                                 bg="#404040", fg="white", insertbackground="white")
-        self.input_text.pack(fill="x", pady=5)
-        
-        # Clear button for input
-        clear_input_btn = tk.Button(input_frame, text="🗑️ Clear Input", 
-                                   command=self.clear_input, bg="#ff6b6b", fg="white", 
-                                   font=("Arial", 10), relief="flat", pady=5)
-        clear_input_btn.pack(anchor="e", pady=2)
-        
-        # Buttons section
-        btn_frame = tk.Frame(self.root, bg="#2b2b2b")
-        btn_frame.pack(pady=15)
-        
-        encrypt_btn = tk.Button(btn_frame, text="🔒 Encrypt", command=self.encrypt_text,
-                               bg="#4CAF50", fg="white", font=("Arial", 12, "bold"),
-                               width=12, height=2, relief="flat")
-        encrypt_btn.pack(side="left", padx=10)
-        
-        decrypt_btn = tk.Button(btn_frame, text="🔓 Decrypt", command=self.decrypt_text,
-                               bg="#2196F3", fg="white", font=("Arial", 12, "bold"),
-                               width=12, height=2, relief="flat")
-        decrypt_btn.pack(side="left", padx=10)
-        
-        # Output section
-        output_frame = tk.Frame(self.root, bg="#2b2b2b")
-        output_frame.pack(pady=10, padx=20, fill="both", expand=True)
-        
-        tk.Label(output_frame, text="📤 Output:", font=("Arial", 12, "bold"), 
-                fg="white", bg="#2b2b2b").pack(anchor="w")
-        
-        self.output_text = tk.Text(output_frame, height=6, font=("Arial", 10),
-                                  bg="#404040", fg="white", insertbackground="white")
-        self.output_text.pack(fill="both", expand=True, pady=5)
-        
-        # Copy button for output
-        copy_btn = tk.Button(output_frame, text="📋 Copy Output", 
-                            command=self.copy_output, bg="#9C27B0", fg="white",
-                            font=("Arial", 10), relief="flat", pady=5)
-        copy_btn.pack(anchor="e", pady=2)
-    
-    def encrypt_text(self):
-        try:
-            text = self.input_text.get("1.0", "end-1c").strip()
-            if not text:
-                messagebox.showerror("Error", "Please enter text to encrypt!")
-                return
-            
-            key = get_random_bytes(32)
-            iv = get_random_bytes(16)
-            cipher = AES.new(key, AES.MODE_CBC, iv)
-            padded_text = pad(text.encode(), AES.block_size)
-            encrypted = cipher.encrypt(padded_text)
-            
-            result = base64.b64encode(key + iv + encrypted).decode()
-            self.output_text.delete("1.0", "end")
-            self.output_text.insert("1.0", result)
-            messagebox.showinfo("Success", "Text encrypted successfully!")
-            
-        except Exception as e:
-            messagebox.showerror("Error", f"Encryption failed: {str(e)}")
-    
-    def decrypt_text(self):
-        try:
-            encrypted_text = self.input_text.get("1.0", "end-1c").strip()
-            if not encrypted_text:
-                messagebox.showerror("Error", "Please enter encrypted text to decrypt!")
-                return
-            
-            data = base64.b64decode(encrypted_text)
-            key = data[:32]
-            iv = data[32:48]
-            encrypted = data[48:]
-            
-            cipher = AES.new(key, AES.MODE_CBC, iv)
-            decrypted = cipher.decrypt(encrypted)
-            result = unpad(decrypted, AES.block_size).decode()
-            
-            self.output_text.delete("1.0", "end")
-            self.output_text.insert("1.0", result)
-            messagebox.showinfo("Success", "Text decrypted successfully!")
-            
-        except Exception as e:
-            messagebox.showerror("Error", f"Decryption failed: {str(e)}")
-    
-    def clear_input(self):
-        self.input_text.delete("1.0", "end")
-    
-    def copy_output(self):
-        output = self.output_text.get("1.0", "end-1c")
-        if output.strip():
-            self.root.clipboard_clear()
-            self.root.clipboard_append(output)
-            messagebox.showinfo("Success", "Output copied to clipboard!")
-        else:
-            messagebox.showerror("Error", "No output to copy!")
-    
-    def run(self):
-        self.root.mainloop()
 
-if __name__ == "__main__":
-    app = SecureTextVault()
-    app.run()
+ctk.set_appearance_mode("Dark")
+ctk.set_default_color_theme("blue")
+
+app = ctk.CTk()
+app.title("SecureText Vault")
+app.geometry("720x600")
+
+
+rsa_pub, rsa_priv = rsa.newkeys(512)
+
+
+
+def process_text():
+    algo = algo_choice.get()
+    operation = mode_switch.get()
+    key_text = key_entry.get()
+    text = input_box.get("1.0", ctk.END).strip()
+
+    if not text:
+        messagebox.showwarning("Warning", "Please enter text.")
+        return
+
+    try:
+        if operation == "Encrypt":
+            if algo == "AES":
+                key = key_text.encode().ljust(16, b'\0')[:16]
+                cipher = AES.new(key, AES.MODE_EAX)
+                ciphertext, tag = cipher.encrypt_and_digest(text.encode())
+                result = base64.b64encode(cipher.nonce + ciphertext).decode()
+
+            elif algo == "DES":
+                key = key_text.encode().ljust(8, b'\0')[:8]
+                cipher = DES.new(key, DES.MODE_ECB)
+                padded_text = text + ' ' * (8 - len(text) % 8)
+                ciphertext = cipher.encrypt(padded_text.encode())
+                result = base64.b64encode(ciphertext).decode()
+
+            elif algo == "RSA":
+                ciphertext = rsa.encrypt(text.encode(), rsa_pub)
+                result = base64.b64encode(ciphertext).decode()
+
+        else:  # Decrypt
+            raw = base64.b64decode(text)
+
+            if algo == "AES":
+                key = key_text.encode().ljust(16, b'\0')[:16]
+                nonce, ciphertext = raw[:16], raw[16:]
+                cipher = AES.new(key, AES.MODE_EAX, nonce=nonce)
+                result = cipher.decrypt(ciphertext).decode()
+
+            elif algo == "DES":
+                key = key_text.encode().ljust(8, b'\0')[:8]
+                cipher = DES.new(key, DES.MODE_ECB)
+                plaintext = cipher.decrypt(raw).decode().rstrip()
+                result = plaintext
+
+            elif algo == "RSA":
+                result = rsa.decrypt(raw, rsa_priv).decode()
+
+        output_box.delete("1.0", ctk.END)
+        output_box.insert(ctk.END, result)
+
+    except Exception as e:
+        messagebox.showerror("Error", str(e))
+
+def clear_input():
+    input_box.delete("1.0", ctk.END)
+
+def copy_output():
+    output = output_box.get("1.0", ctk.END).strip()
+    app.clipboard_clear()
+    app.clipboard_append(output)
+    messagebox.showinfo("Copied", "Output copied to clipboard!")
+
+
+
+ctk.CTkLabel(app, text="SecureText Vault", font=("Arial", 24, "bold")).pack(pady=10)
+
+algo_choice = ctk.CTkOptionMenu(app, values=["AES", "DES", "RSA"])
+algo_choice.pack(pady=10)
+
+key_entry = ctk.CTkEntry(app, placeholder_text="Enter Key (not required for RSA)", width=400)
+key_entry.pack(pady=5)
+
+mode_switch = ctk.CTkSegmentedButton(app, values=["Encrypt", "Decrypt"])
+mode_switch.pack(pady=10)
+mode_switch.set("Encrypt")
+
+input_box = ctk.CTkTextbox(app, height=100, width=600)
+input_box.pack(pady=10)
+input_box.insert("0.0", "Enter text here...")
+
+input_btns = ctk.CTkFrame(app)
+input_btns.pack(pady=5)
+ctk.CTkButton(input_btns, text="Clear", command=clear_input).pack(side="left", padx=10)
+ctk.CTkButton(input_btns, text="Run", command=process_text).pack(side="left", padx=10)
+
+ctk.CTkLabel(app, text="Output", font=("Arial", 16)).pack(pady=(20, 5))
+
+output_box = ctk.CTkTextbox(app, height=100, width=600)
+output_box.pack(pady=5)
+
+ctk.CTkButton(app, text="Copy Output", command=copy_output).pack(pady=10)
+
+
+def toggle_theme():
+    new_mode = "Dark" if ctk.get_appearance_mode() == "Light" else "Light"
+    ctk.set_appearance_mode(new_mode)
+
+ctk.CTkButton(app, text="Dark Mode", command=toggle_theme).pack(pady=10)
+
+app.mainloop()
